@@ -61,22 +61,38 @@ RUN --mount=type=ssh \
 COPY autoware.repos /autoware/
 
 # Install rosdep dependencies
+
+
 RUN --mount=type=ssh \
-  mkdir src \
+  mkdir -p src \
   && vcs import src < autoware.repos \
   && apt-get update \
-  && rosdep update \
-  && DEBIAN_FRONTEND=noninteractive rosdep install -y --ignore-src --from-paths src --rosdistro "$ROS_DISTRO" \
+  && apt-get install -y apt-transport-https \
+  && sh -c 'echo "deb [trusted=yes] https://s3.amazonaws.com/autonomoustuff-repo/ $(lsb_release -sc) main" \
+      > /etc/apt/sources.list.d/autonomoustuff-public.list' \
+  && apt-get update \
+  && apt-get install -y ros-${ROS_DISTRO}-pacmod3-msgs \
+  && apt-get install -y ros-${ROS_DISTRO}-grid-map \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y \
+       ros-${ROS_DISTRO}-cv-bridge \
+       ros-${ROS_DISTRO}-vision-opencv \
+       libopencv-dev \
+  && DEBIAN_FRONTEND=noninteractive rosdep install -y \
+       --ignore-src \
+       --from-paths src \
+       --rosdistro "$ROS_DISTRO" \
+       --skip-keys pacmod3_msgs \
   && source /opt/ros/"$ROS_DISTRO"/setup.bash \
-  && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release --cmake-args \
-    " -Wno-dev" \
-    " --no-warn-unused-cli" \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+  && colcon build \
+       --cmake-args \
+         -DCMAKE_BUILD_TYPE=Release \
+         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
   && find /autoware/install -type d -exec chmod 777 {} \; \
   && chmod -R 777 /var/tmp/ccache \
-  && apt-get autoremove -y && apt-get clean -y && rm -rf /var/lib/apt/lists/* "$HOME"/.cache \
+  && apt-get autoremove -y && apt-get clean -y \
+  && rm -rf /var/lib/apt/lists/* "$HOME"/.cache \
   && rm -rf /autoware/build /autoware/src
+
 
 CMD ["/bin/bash"]
 

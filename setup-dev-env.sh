@@ -193,6 +193,11 @@ python3 -m pipx ensurepath
 export PATH="${PIPX_BIN_DIR:=$HOME/.local/bin}:$PATH"
 pipx install --include-deps --force "ansible==6.*"
 
+(
+  cd /tmp
+  pipx inject --force ansible "setuptools<81"
+)
+
 # Install ansible collections
 echo -e "\e[36m"ansible-galaxy collection install -f -r "$SCRIPT_DIR/ansible-galaxy-requirements.yaml" "\e[m"
 ansible-galaxy collection install -f -r "$SCRIPT_DIR/ansible-galaxy-requirements.yaml"
